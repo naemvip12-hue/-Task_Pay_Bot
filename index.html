@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Task Pay</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+<!-- Monetag SDK -->
+<script src="//libtl.com/sdk.js" data-zone="10387801" data-sdk="show_10387801"></script>
+
+<!-- Telegram WebApp SDK -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+body{
+  margin:0;
+  padding:20px;
+  font-family:Arial,Helvetica,sans-serif;
+  background:#0f0f0f;
+  color:#fff;
+  text-align:center;
+}
+.card{
+  background:#1c1c1c;
+  padding:20px;
+  border-radius:12px;
+  margin-bottom:15px;
+}
+button{
+  width:100%;
+  padding:15px;
+  margin-top:10px;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.ad{background:#0d6efd;color:#fff;}
+.wd{background:#198754;color:#fff;}
+.ref{background:#6f42c1;color:#fff;}
+small{color:#aaa;}
+</style>
+</head>
+
+<body>
+
+<h2>💰 Task Pay</h2>
+<small>Official Bot: @Task_Pay_Bot</small>
+
+<div class="card">
+  <h3 id="balance">USDT 0.00</h3>
+  <p id="ads">Ads Today: 0 / 200</p>
+</div>
+
+<button class="ad" onclick="watchAd()">▶ Watch Ad (+0.01 USDT)</button>
+<button class="wd" onclick="withdraw()">💳 Withdraw (Manual)</button>
+<button class="ref" onclick="copyReferral()">🔗 Copy Referral Link</button>
+
+<script>
+/* ========= CONFIG ========= */
+const BOT_USERNAME = "Task_Pay_Bot";
+const DAILY_LIMIT = 200;
+const AD_REWARD = 1; // = 0.01 USDT
+
+/* ========= TELEGRAM INIT ========= */
+const tg = window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const user = tg.initDataUnsafe?.user;
+if(!user || !user.id){
+  alert("Open this app from Telegram bot @Task_Pay_Bot");
+}
+
+/* SAFE USERNAME */
+const SAFE_USERNAME = user.username
+  ? "@" + user.username
+  : (user.first_name || "User") + "_" + user.id;
+
+/* ========= STORAGE ========= */
+let data = JSON.parse(localStorage.getItem("taskpay")) || {
+  bal: 0,
+  ads: 0,
+  day: new Date().toDateString(),
+  lastAd: 0
+};
+
+function save(){
+  localStorage.setItem("taskpay", JSON.stringify(data));
+}
+
+function resetDaily(){
+  const today = new Date().toDateString();
+  if(data.day !== today){
+    data.ads = 0;
+    data.day = today;
+    save();
+  }
+}
+
+function updateUI(){
+  document.getElementById("balance").innerText =
+    "USDT " + (data.bal/100).toFixed(2);
+  document.getElementById("ads").innerText =
+    "Ads Today: " + data.ads + " / " + DAILY_LIMIT;
+}
+
+/* ========= WATCH AD ========= */
+function watchAd(){
+  resetDaily();
+
+  if(data.ads >= DAILY_LIMIT){
+    alert("Daily limit reached");
+    return;
+  }
+
+  if(Date.now() - data.lastAd < 15000){
+    alert("Please wait few seconds");
+    return;
+  }
+
+  show_10387801().then(()=>{
+    data.lastAd = Date.now();
+    data.ads++;
+    data.bal += AD_REWARD;
+    save();
+    updateUI();
+  }).catch(()=>{
+    alert("Ad failed");
+  });
+}
+
+/* ========= WITHDRAW ========= */
+function withdraw(){
+  if(data.bal < 1000){
+    alert("Minimum withdraw 10 USDT");
+    return;
+  }
+
+  tg.sendData(
+`WITHDRAW REQUEST
+Bot: @Task_Pay_Bot
+User ID: ${user.id}
+Username: ${SAFE_USERNAME}
+Amount: ${(data.bal/100).toFixed(2)} USDT`
+  );
+
+  data.bal = 0;
+  save();
+  updateUI();
+  alert("Withdraw request sent");
+}
+
+/* ========= REFERRAL ========= */
+function copyReferral(){
+  const link = `https://t.me/${BOT_USERNAME}?start=${user.id}`;
+  navigator.clipboard.writeText(link);
+  alert("Referral link copied");
+}
+
+/* ========= INIT ========= */
+resetDaily();
+updateUI();
+</script>
+
+</body>
+</html>
